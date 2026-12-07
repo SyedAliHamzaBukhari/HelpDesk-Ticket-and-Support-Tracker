@@ -92,6 +92,8 @@ The project has `cacheComponents` and `partialPrefetching` enabled. Reading cook
 
 `npm run typecheck` runs `next typegen` first, because route types (`LayoutProps`, `PageProps`) are generated.
 
+`/` answers a plain `200 ok` when the request does not ask for HTML, and redirects browsers to their role landing page. The workspace monitor polls `/` and treats any 3xx as "service down", so the proxy separates health probes from real navigations by `Accept: text/html`. Keep that carve-out if you change the root route.
+
 ## Useful commands
 
 | Command | Purpose |

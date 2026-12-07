@@ -44,8 +44,27 @@ function redirectWithCookies(request: NextRequest, pathname: string, source: Nex
   return redirectResponse;
 }
 
+/**
+ * Browsers ask for HTML when a user navigates; health probes and other
+ * programmatic clients do not. The workspace monitor polls `/` and treats any
+ * 3xx as "service down", so probes get a plain 200 while real visitors still
+ * take the redirect.
+ */
+function isNavigation(request: NextRequest): boolean {
+  const accept = request.headers.get("accept") ?? "";
+  return accept.includes("text/html");
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === "/" && !isNavigation(request)) {
+    return new NextResponse("ok", {
+      status: 200,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
   const { response, isAuthenticated } = await resolveSession(request);
 
   if (!isAuthenticated) {
