@@ -3,12 +3,16 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+// Migrations need a direct (non-pooled) connection: Prisma Migrate runs DDL and
+// takes advisory locks that a transaction pooler such as Supavisor will not
+// honour. Set DIRECT_URL to the Supabase "Direct connection" string.
+// DATABASE_URL stays on the pooled connection the app uses at runtime.
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test("home page loads", async ({ page }) => {
+test("root redirects anonymous visitors to the login page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });

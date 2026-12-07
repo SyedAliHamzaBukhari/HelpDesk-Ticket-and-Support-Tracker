@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +8,105 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  customer
+  agent
+  admin
+}
+
+enum Status {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum Priority {
+  low
+  medium
+  high
+  urgent
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+/// One row per Supabase auth user. `id` is the auth user id (uuid) and is
+/// populated by the `handle_new_user` trigger in Supabase.
+model Profile {
+  id        String   @id @db.Uuid
+  email     String   @unique
+  role      Role     @default(customer)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  createdTickets  Ticket[]        @relation("TicketCreatedBy")
+  assignedTickets Ticket[]        @relation("TicketAssignedTo")
+  comments        Comment[]
+  statusChanges   StatusHistory[]
+
+  @@map("profiles")
+}
+
+model Ticket {
+  id           String    @id @default(uuid()) @db.Uuid
+  title        String
+  description  String
+  priority     Priority  @default(medium)
+  status       Status    @default(open)
+  createdById  String    @map("created_by_id") @db.Uuid
+  assignedToId String?   @map("assigned_to_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+  resolvedAt   DateTime? @map("resolved_at")
+
+  createdBy     Profile         @relation("TicketCreatedBy", fields: [createdById], references: [id])
+  assignedTo    Profile?        @relation("TicketAssignedTo", fields: [assignedToId], references: [id])
+  comments      Comment[]
+  statusHistory StatusHistory[]
+
+  // Module 2 filters on these columns, so they are indexed from day one.
+  @@index([status])
+  @@index([priority])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  ticketId  String   @map("ticket_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ticket Ticket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author Profile @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model StatusHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  ticketId    String   @map("ticket_id") @db.Uuid
+  fromStatus  Status   @map("from_status")
+  toStatus    Status   @map("to_status")
+  changedById String   @map("changed_by_id") @db.Uuid
+  changedAt   DateTime @default(now()) @map("changed_at")
+
+  ticket    Ticket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  changedBy Profile @relation(fields: [changedById], references: [id])
+
+  @@index([ticketId])
+  @@index([changedById])
+  @@map("status_history")
 }
